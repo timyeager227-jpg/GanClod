@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'personal-ai-source.zip'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Распаковать исходники из zip
+        run: |
+          mkdir -p src
+          unzip -q -o personal-ai-source.zip -d src
+          ls -la src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Создать Android-проект и подложить код
+        run: |
+          flutter --version
+          flutter create proj --platforms=android --org com.personal --project-name personal_ai
+          rm -rf proj/lib proj/test
+          cp -r src/lib proj/lib
+          cp src/pubspec.yaml proj/pubspec.yaml
+          cp -r src/overlay/android/. proj/android/
+          python3 src/tools/patch_manifest.py proj src/overlay/android_components.xml
+
+      - name: Собрать APK
+        working-directory: proj
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Переименовать
+        run: cp proj/build/app/outputs/flutter-apk/app-release.apk PersonalAI.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PersonalAI-android-apk
+          path: PersonalAI.apk
