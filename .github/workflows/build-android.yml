@@ -39,6 +39,20 @@ jobs:
           cp -r src/overlay/android/. proj/android/
           python3 src/tools/patch_manifest.py proj src/overlay/android_components.xml
 
+      - name: Поднять compileSdk плагинов до 36
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/compilesdk.gradle <<'GRADLE'
+          allprojects { p ->
+              p.afterEvaluate {
+                  def a = p.extensions.findByName('android')
+                  if (a != null) {
+                      a.compileSdkVersion 36
+                  }
+              }
+          }
+          GRADLE
+
       - name: Собрать APK
         working-directory: proj
         run: |
